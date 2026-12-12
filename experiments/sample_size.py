@@ -39,11 +39,7 @@ def evaluate_configuration(X, n, seed):
 
     for feature_map, entangler, depth in CIRCUIT_VARIANTS:
         K = fidelity_gram_matrix(X, entangler=entangler, depth=depth)
-        metrics = spectral_metrics(K)
-
-        assert np.allclose(K, K.T, atol=1e-12)
-        assert np.allclose(np.diag(K), 1.0, atol=1e-12)
-        assert np.min(metrics["eigenvalues"]) >= -1e-10
+        metrics = spectral_metrics(K, validate=True)
 
         rows.append(
             {
@@ -208,7 +204,7 @@ def main():
     print(f"Input dimension:     d = {D}")
     print(f"Sample sizes:        {list(N_VALUES)}")
     print(f"Random seeds:        {len(list(SEEDS))}")
-    print("Entangling depth:    L = 1")
+    print("Entangling depth: L = 0 (separable), L = 1 (CNOT and CZ)")
 
     raw, summary = run_sample_size_experiment()
 

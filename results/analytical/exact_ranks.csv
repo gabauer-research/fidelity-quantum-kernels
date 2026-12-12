@@ -1,0 +1,4 @@
+feature_map,qubits,input_dimension,depth,grid_points,quadratic_features,exact_rank,linear_dependencies
+Separable,4,4,0,625,136,81,55
+CNOT,4,4,1,625,136,120,16
+CZ,4,4,1,625,136,113,23

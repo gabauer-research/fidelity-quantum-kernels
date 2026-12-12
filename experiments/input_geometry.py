@@ -12,7 +12,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from qfk.data import uniform_data, clustered_data
+from qfk.data import clustered_data, correlated_data, gaussian_data, uniform_data
 from qfk.kernels import fidelity_gram_matrix
 from qfk.spectral import spectral_metrics
 
@@ -42,33 +42,6 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 RESULTS_DIR = PROJECT_ROOT / "results" / "input_geometry"
 
 
-def gaussian_data(n, d, seed=42, low=0.0, high=np.pi, std_fraction=1 / 6):
-    """Sample independent Gaussian coordinates, clipped to ``[low, high]``."""
-    rng = np.random.default_rng(seed)
-
-    mean = (low + high) / 2
-    std = std_fraction * (high - low)
-
-    X = rng.normal(loc=mean, scale=std, size=(n, d))
-
-    return np.clip(X, low, high)
-
-
-def correlated_data(n, d, seed=42, low=0.0, high=np.pi, relative_noise=0.05):
-    """Sample noisy, correlated coordinates around the main diagonal."""
-    rng = np.random.default_rng(seed)
-
-    span = high - low
-
-    z = rng.uniform(low=low, high=high, size=(n, 1))
-
-    X = np.repeat(z, d, axis=1)
-
-    X += rng.normal(loc=0.0, scale=relative_noise * span, size=(n, d))
-
-    return np.clip(X, low, high)
-
-
 def make_datasets(n, d, seed):
     """Generate all four input geometries for one random seed."""
     return {
@@ -93,11 +66,7 @@ def evaluate_configuration(X, seed, geometry):
 
     for feature_map, entangler, depth in CIRCUIT_VARIANTS:
         K = fidelity_gram_matrix(X, entangler=entangler, depth=depth)
-        metrics = spectral_metrics(K)
-
-        assert np.allclose(K, K.T, atol=1e-12)
-        assert np.allclose(np.diag(K), 1.0, atol=1e-12)
-        assert np.linalg.eigvalsh(K).min() >= -1e-10
+        metrics = spectral_metrics(K, validate=True)
 
         rows.append(
             {
@@ -254,7 +223,7 @@ def main():
     print(f"Input dimension:     d = {D}")
     print(f"Samples per dataset: {N_SAMPLES}")
     print(f"Random seeds:        {len(list(SEEDS))}")
-    print("Entangling depth:    L = 1")
+    print("Entangling depth: L = 0 (separable), L = 1 (CNOT and CZ)")
 
     raw, summary = run_geometry_experiment()
 

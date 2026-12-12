@@ -1,0 +1,7 @@
+# Reproduction environment (Python 3.11.17)
+numpy==2.4.6
+scipy==1.17.1
+pandas==3.1.0
+matplotlib==3.11.2
+qiskit==2.6.1
+sympy==1.11.1

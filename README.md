@@ -1,99 +1,103 @@
-# Spectral Analysis of Fidelity Quantum Kernels
+# Spectral and Effective Complexity of Fidelity Quantum Kernels
 
-**Reproducible numerical experiments on the spectral structure and effective complexity of finite-sample fidelity quantum kernels.**
+This repository contains the code and [results](results/) for the master's thesis on fidelity quantum kernels. It covers the exact four-qubit rank calculation and six numerical studies of circuit structure and input geometry.
 
-This repository investigates how quantum feature-map structure and classical input geometry affect the spectra of fidelity-kernel Gram matrices. Exact Qiskit statevector simulations compare separable angle encodings with interleaved CNOT and CZ feature maps.
+## Quick start
 
-## Research question
+Clone the repository or extract the ZIP. Open a terminal in the project root and create a Python 3.11 environment.
 
-How do quantum feature-map structure and input geometry determine the spectral complexity of fidelity quantum kernels?
-
-## Mathematical setting
-
-For classical inputs $\mathbf{x}$ and $\mathbf{y}$, the pure-state fidelity kernel is
-
-```math
-k_Q(\mathbf{x},\mathbf{y})
-=
-\left|\langle\psi(\mathbf{x})\mid\psi(\mathbf{y})\rangle\right|^2.
-```
-
-For a finite sample, its Gram matrix has entries $K_{ij}=k_Q(\mathbf{x}_i,\mathbf{x}_j)$. The numerical analysis considers eigenvalue decay, numerical rank, spectral concentration and low-rank approximability.
-
-The **effective rank** is defined by the participation ratio, rather than the entropy-based definition:
-
-```math
-r_{\mathrm{eff}}(K)
-=
-\frac{\left(\sum_i\lambda_i\right)^2}{\sum_i\lambda_i^2}.
-```
-
-The relative Frobenius error of the optimal rank-$r$ approximation is
-
-```math
-\varepsilon_r
-=
-\sqrt{\frac{\sum_{i>r}\lambda_i^2}{\sum_i\lambda_i^2}}.
-```
-
-Here the eigenvalues $\lambda_i$ are ordered from largest to smallest. Numerical rank uses an absolute eigenvalue threshold of $10^{-10}$.
-
-## Experiments
-
-All circuit families use local $R_y$ angle encoding. The CNOT and CZ variants interleave encoding layers with nearest-neighbour entangling gates. Increasing entangling depth also increases the number of encoding layers.
-
-| Script | Investigation |
-| --- | --- |
-| [`reference_grid.py`](experiments/reference_grid.py) | Analytical-reference validation on a 5 × 5 Cartesian product grid, including the separable Kronecker structure |
-| [`depth.py`](experiments/depth.py) | Entangling-depth dependence for CNOT and CZ, using deterministic and uniformly sampled inputs |
-| [`scaling.py`](experiments/scaling.py) | Joint and separate variation of qubit number and independently encoded input dimension |
-| [`input_geometry.py`](experiments/input_geometry.py) | Comparison of uniform, Gaussian, clustered and correlated inputs |
-| [`sample_size.py`](experiments/sample_size.py) | Dependence of numerical and effective rank on sample size |
-| [`diagnostics.py`](experiments/diagnostics.py) | Representative spectra, Gram matrices, fidelity distributions and low-rank approximation errors |
-
-The reference-grid experiment checks the separable identity
-
-```math
-K_{\mathrm{sep}}=K_{\mathrm{1D}}\otimes K_{\mathrm{1D}}.
-```
-
-Randomised parameter studies use 20 fixed seeds (0–19), with the same input realisation shared across feature-map variants in each comparison. The representative diagnostic plots use seed 42.
-
-## Repository structure
-
-```text
-qfk/                 Reusable circuit, data, kernel and spectral-analysis functions
-experiments/         Six executable numerical studies
-results/             Exported CSV data and PDF figures, organised by experiment
-pyproject.toml       Package metadata and dependencies
-README.md            Project documentation
-```
-
-## Installation
-
-Python **3.11 or later** is required. Dependencies, including Qiskit 2.x, are specified in [`pyproject.toml`](pyproject.toml).
-
-From the repository root, create and activate a virtual environment, then install the project:
+**Windows (Git Bash)**
 
 ```bash
-python -m venv .venv
-# Activate .venv using the appropriate command for your shell.
-python -m pip install -e .
+py -3.11 -m venv .venv
+source .venv/Scripts/activate
 ```
 
-## Reproducing the results
+**Windows (PowerShell)**
 
-Run the scripts from the repository root, individually or sequentially:
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
+
+**Linux or macOS**
 
 ```bash
-python -m experiments.reference_grid
-python -m experiments.depth
-python -m experiments.scaling
-python -m experiments.input_geometry
-python -m experiments.sample_size
-python -m experiments.diagnostics
+python3.11 -m venv .venv
+source .venv/bin/activate
 ```
 
-There is no required execution order. Each experiment writes its output to a corresponding subdirectory of `results/`. CSV files contain numerical results; PDF files contain the generated figures. The results are produced using exact statevectors, without finite-shot or hardware noise.
+**Install and run**
 
-This repository characterises finite-sample spectral structure. It does not evaluate downstream predictive performance or claim quantum advantage.
+```bash
+python -m pip install -c constraints.txt -e .
+python run_all.py
+```
+
+Each study runs in a separate process and saves figures without opening plot windows. The run stops if a study fails.
+
+**Rerunning a study overwrites its CSV and PDF files in `results/`.** Use a separate copy to compare runs with the original results.
+
+For a quick installation check, run `python -m experiments.reference_grid`. The expected numerical ranks are 9 (separable), 10 (CNOT) and 10 (CZ). The script also checks the separable Kronecker identity.
+
+### Spyder
+
+Select the project environment in Spyder. For an existing environment with all dependencies installed, run `python -m pip install --no-deps -e .` once from the project root in that environment's terminal. Restart the Spyder kernel, then open [run_all.py](run_all.py) or an individual script and press F5.
+
+## Reproduce individual results
+
+Each command runs independently from the project root.
+
+| Study | Command | Results |
+| --- | --- | --- |
+| [Exact four-qubit ranks](analytical/four_qubit_rank.py) | `python -m analytical.four_qubit_rank` | [Exact ranks](results/analytical/exact_ranks.csv) |
+| [Two-qubit reference grid](experiments/reference_grid.py) | `python -m experiments.reference_grid` | [Ranks and Kronecker errors](results/reference_grid/) |
+| [Entangling depth](experiments/depth.py) | `python -m experiments.depth` | [Grid and random inputs](results/depth/) |
+| [Qubit and input-dimension scaling](experiments/scaling.py) | `python -m experiments.scaling` | [Joint and controlled comparisons](results/scaling/) |
+| [Input geometry](experiments/input_geometry.py) | `python -m experiments.input_geometry` | [Four input distributions](results/input_geometry/) |
+| [Sample size](experiments/sample_size.py) | `python -m experiments.sample_size` | [Numerical and effective ranks](results/sample_size/) |
+| [Spectral diagnostics](experiments/diagnostics.py) | `python -m experiments.diagnostics` | [Gram matrices, spectra, fidelities and approximation errors](results/diagnostics/) |
+
+## Exact feature ranks
+
+With four qubits and four independent input coordinates, the 16 real amplitudes yield 136 quadratic features, including squares. The script evaluates these features on a grid of 625 points using integer rotation numerators. SymPy computes the matrix rank over the rationals.
+
+| Feature map | Entangling layers | Encoding layers | Exact feature-span rank |
+| --- | ---: | ---: | ---: |
+| Separable | 0 | 1 | 81 |
+| Interleaved CNOT | 1 | 2 | 120 |
+| Interleaved CZ | 1 | 2 | 113 |
+
+In each pair of projective coordinates, the features are homogeneous polynomials of degree two (separable) or four (interleaved). Five distinct projective nodes per coordinate suffice to recover all linear dependencies by interpolation.
+
+The [rank script](analytical/four_qubit_rank.py) applies CNOT and CZ gates using bit operations on basis indices. This implements the same operators as the Kronecker products in the thesis appendix.
+
+## Numerical protocol
+
+The [core functions](qfk/) use Qiskit for ideal state-vector simulation. The fidelity Gram matrix has entries
+
+```math
+K_{ij}=\left|\langle\psi(\mathbf{x}_i)\mid\psi(\mathbf{x}_j)\rangle\right|^2.
+```
+
+Each circuit begins with a local $R_y$ encoding layer. Each depth step adds an ordered nearest-neighbour CNOT or CZ chain and repeats the encoding. The depth study therefore varies both operations together. In the scaling controls, inactive qubits receive the fixed angle $\pi/2$.
+
+The experiments check symmetry, unit diagonal and positive semidefiniteness within numerical tolerances. For the unnormalised matrix, eigenvalues with magnitude below $10^{-10}$ are set to zero. Numerical rank counts eigenvalues strictly greater than $10^{-10}$. For eigenvalues in descending order, the effective rank (participation ratio) and relative Frobenius approximation error are
+
+```math
+r_{\mathrm{eff}}(K)=\frac{(\sum_i\lambda_i)^2}{\sum_i\lambda_i^2},
+\qquad
+\varepsilon_r=\sqrt{\frac{\sum_{i>r}\lambda_i^2}{\sum_i\lambda_i^2}}.
+```
+
+Randomised parameter studies use seeds 0–19. Each circuit comparison uses the same inputs for a given seed. Summaries report means and sample standard deviations across seeds. The representative spectral diagnostics use seed 42. Floating-point results may vary slightly across platforms.
+
+## Software versions
+
+The numerical experiments and exact rank calculations use Python 3.11.17. The package versions in [constraints.txt](constraints.txt) are listed below.
+
+| NumPy | SciPy | pandas | Matplotlib | Qiskit | SymPy |
+| --- | --- | --- | --- | --- | --- |
+| 2.4.6 | 1.17.1 | 3.1.0 | 3.11.2 | 2.6.1 | 1.11.1 |
+
+For other compatible environments, `python -m pip install -e .` uses the broader requirements in [pyproject.toml](pyproject.toml).

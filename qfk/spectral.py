@@ -6,7 +6,9 @@ import numpy as np
 def spectral_metrics(
     K,
     rank_tol=1e-10,
-    low_rank_values=(1, 2, 3, 4, 5, 6)
+    low_rank_values=(1, 2, 3, 4, 5, 6),
+    *,
+    validate=False,
 ):
     """Compute spectral and low-rank diagnostics of a fidelity Gram matrix.
 
@@ -22,6 +24,9 @@ def spectral_metrics(
         Absolute eigenvalue tolerance (default: ``1e-10``).
     low_rank_values : iterable of int, optional
         Approximation ranks; values greater than ``n`` are skipped.
+    validate : bool, optional
+        Check symmetry and unit diagonal to absolute tolerance 1e-12,
+        and positive semidefiniteness to 1e-10 before thresholding.
 
     Returns
     -------
@@ -38,7 +43,15 @@ def spectral_metrics(
     """
 
     n = K.shape[0]
+    if validate:
+        if not np.allclose(K, K.T, atol=1e-12, rtol=0):
+            raise ValueError("The Gram matrix is not symmetric.")
+        if not np.allclose(np.diag(K), 1.0, atol=1e-12, rtol=0):
+            raise ValueError("The fidelity Gram matrix must have a unit diagonal.")
+
     eigenvalues = np.linalg.eigvalsh(K)[::-1]
+    if validate and eigenvalues[-1] < -1e-10:
+        raise ValueError(f"Minimum Gram eigenvalue {eigenvalues[-1]} is below -1e-10.")
 
     # Suppress eigenvalues indistinguishable from zero at the chosen tolerance.
     eigenvalues[np.abs(eigenvalues) < rank_tol] = 0.0

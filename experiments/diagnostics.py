@@ -77,16 +77,12 @@ def run_geometry(geometry):
     for name, entangler, depth in VARIANTS:
         K = fidelity_gram_matrix(X, entangler=entangler, depth=depth)
 
-        metrics = spectral_metrics(K)
+        metrics = spectral_metrics(K, validate=True)
         eigenvalues = metrics["eigenvalues"]
-        normalised = eigenvalues / N
+        normalised = metrics["normalised_eigenvalues"]
 
         upper = np.triu_indices(N, k=1)
         offdiag = K[upper]
-
-        assert np.allclose(K, K.T, atol=1e-12)
-        assert np.allclose(np.diag(K), 1.0, atol=1e-12)
-        assert eigenvalues.min() >= -1e-10
 
         data[name] = {
             "K": K,
@@ -270,7 +266,7 @@ def main():
     print(f"Input dimension:  d = {D}")
     print(f"Samples:          n = {N}")
     print(f"Seed:             {SEED}")
-    print("Entangling depth: L = 1")
+    print("Entangling depth: L = 0 (separable), L = 1 (CNOT and CZ)")
 
     summaries = [run_geometry("Uniform"), run_geometry("Clustered")]
     summary = pd.concat(summaries, ignore_index=True)

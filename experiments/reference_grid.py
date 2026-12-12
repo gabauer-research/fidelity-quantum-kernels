@@ -38,12 +38,7 @@ def main():
 
     for name, entangler, depth in CIRCUIT_VARIANTS:
         K = fidelity_gram_matrix(X, entangler=entangler, depth=depth)
-        metrics = spectral_metrics(K)
-
-        # Check the symmetry, unit diagonal, and positive semidefiniteness of K.
-        assert np.allclose(K, K.T, atol=1e-12)
-        assert np.allclose(np.diag(K), 1.0, atol=1e-12)
-        assert np.linalg.eigvalsh(K).min() >= -1e-10
+        metrics = spectral_metrics(K, validate=True)
 
         print(f"\n{name}")
         print("-" * len(name))
@@ -60,7 +55,8 @@ def main():
             kron_max_error = np.max(np.abs(K - K_kron))
             kron_fro_error = np.linalg.norm(K - K_kron, ord="fro")
 
-            assert np.allclose(K, K_kron, atol=1e-12, rtol=1e-12)
+            if not np.allclose(K, K_kron, atol=1e-12, rtol=1e-12):
+                raise ValueError("Separable Gram matrix fails the Kronecker identity.")
 
             print(f"Kronecker max error: {kron_max_error:.3e}")
             print(f"Kronecker Fro error: {kron_fro_error:.3e}")

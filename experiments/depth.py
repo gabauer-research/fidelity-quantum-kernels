@@ -23,7 +23,6 @@ DEPTHS = range(1, 6)
 SEEDS = range(20)
 ENTANGLERS = ("cnot", "cz")
 
-# Resolve output paths relative to the repository, not the working directory.
 OUTPUT_DIR = Path(__file__).resolve().parents[1] / "results" / "depth"
 
 
@@ -39,7 +38,7 @@ def circuit_variants():
 def evaluate_variant(X, name, entangler, depth, seed=None):
     """Evaluate one kernel and return its spectral metrics and eigenvalues."""
     K = fidelity_gram_matrix(X, entangler=entangler, depth=depth)
-    metrics = spectral_metrics(K)
+    metrics = spectral_metrics(K, validate=True)
 
     row = {
         "entangler": name,
@@ -158,7 +157,6 @@ def plot_grid_metrics(raw, output_dir):
         ax.legend()
         fig.tight_layout()
         fig.savefig(output_dir / filename, bbox_inches="tight")
-        plt.show()
         plt.close(fig)
 
 
@@ -204,7 +202,6 @@ def plot_random_metrics(summary, output_dir):
         ax.legend()
         fig.tight_layout()
         fig.savefig(output_dir / filename, bbox_inches="tight")
-        plt.show()
         plt.close(fig)
 
 

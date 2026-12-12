@@ -12,7 +12,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from qfk.data import uniform_data
+from qfk.data import embed_active_dimensions, uniform_data
 from qfk.kernels import fidelity_gram_matrix
 from qfk.spectral import spectral_metrics
 
@@ -26,8 +26,6 @@ D_VALUES = range(1, 7)
 Q_FIXED = 6
 D_FIXED = 2
 
-FIXED_ANGLE = np.pi / 2
-
 CIRCUIT_VARIANTS = (
     ("Separable", None, 0),
     ("CNOT", "cnot", 1),
@@ -38,30 +36,13 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 RESULTS_DIR = PROJECT_ROOT / "results" / "scaling"
 
 
-def embed_active_dimensions(X_active, q, fixed_angle=FIXED_ANGLE):
-    """Fill inactive qubit coordinates with a fixed encoding angle."""
-    n, d = X_active.shape
-
-    if d > q:
-        raise ValueError("Input dimension d must not exceed the number of qubits q.")
-
-    X = np.full((n, q), fixed_angle, dtype=float)
-    X[:, :d] = X_active
-
-    return X
-
-
 def evaluate_configuration(X, q, d, seed):
     """Compute spectral diagnostics for each feature map on shared inputs."""
     rows = []
 
     for name, entangler, depth in CIRCUIT_VARIANTS:
         K = fidelity_gram_matrix(X, entangler=entangler, depth=depth)
-        metrics = spectral_metrics(K)
-
-        assert np.allclose(K, K.T, atol=1e-12)
-        assert np.allclose(np.diag(K), 1.0, atol=1e-12)
-        assert np.linalg.eigvalsh(K).min() >= -1e-10
+        metrics = spectral_metrics(K, validate=True)
 
         rows.append(
             {
@@ -251,7 +232,7 @@ def main():
     print("---------------------------")
     print(f"Samples per dataset: {N_SAMPLES}")
     print(f"Random seeds:        {len(list(SEEDS))}")
-    print("Entangling depth:    L = 1")
+    print("Entangling depth: L = 0 (separable), L = 1 (CNOT and CZ)")
 
     joint_raw, joint_summary = run_joint_scaling()
     joint_raw.to_csv(RESULTS_DIR / "joint_raw.csv", index=False)
