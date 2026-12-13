@@ -1,8 +1,85 @@
 # Spectral and Effective Complexity of Fidelity Quantum Kernels
 
-This repository contains the code and [results](results/) for the master's thesis on fidelity quantum kernels. It covers the exact four-qubit rank calculation and six numerical studies of circuit structure and input geometry.
+How do different quantum circuits measure similarity between classical inputs? How do the circuit and the input distribution shape the spectrum of the resulting kernel matrix?
 
-## Quick start
+This repository accompanies a master's thesis on fidelity quantum kernels. It contains an exact four-qubit rank calculation, six numerical studies and their [results](results/).
+
+[Installation](#installation) · [Run individual studies](#reproduce-individual-results)
+
+## From inputs to quantum states
+
+A single rotation encodes an angle $x$ in the amplitudes of a qubit. The fidelity between two encoded states is the squared magnitude of their overlap.
+
+```math
+\begin{aligned}
+\lvert\psi(x)\rangle &= R_y(x)\lvert 0\rangle
+= \cos(x/2)\lvert 0\rangle + \sin(x/2)\lvert 1\rangle,\\
+k_1(x,y) &= \left|\langle\psi(x)\mid\psi(y)\rangle\right|^2
+= \cos^2\!\left(\frac{x-y}{2}\right).
+\end{aligned}
+```
+
+Equal angles give fidelity one. Angles separated by $\pi$ produce orthogonal states and give fidelity zero.
+
+For $q$ qubits, the encoding layer $S(\mathbf{x})$ applies one rotation per qubit. The [circuits](qfk/circuits.py) use either a single encoding layer or repeated encodings interleaved with a nearest-neighbour gate chain $V_c$.
+
+```math
+\begin{aligned}
+U_{\mathrm{sep}}(\mathbf{x}) &= S(\mathbf{x}),\\
+U_{c,L}(\mathbf{x}) &= S(\mathbf{x})[V_c S(\mathbf{x})]^L,
+\quad c\in\{\mathrm{CNOT},\mathrm{CZ}\}.
+\end{aligned}
+```
+
+Increasing $L$ adds both an entangling layer and another encoding of the same input.
+
+## Kernel spectrum
+
+For each circuit, the fidelity Gram matrix collects the squared magnitudes of pairwise overlaps of states prepared by that circuit.
+
+```math
+K_{ij}=\left|\langle\psi(\mathbf{x}_i)\mid\psi(\mathbf{x}_j)\rangle\right|^2.
+```
+
+For the separable circuit, the fidelity factors into single-qubit kernels. On the two-qubit [reference grid](experiments/reference_grid.py), both coordinates use the same five angles in Cartesian-product order. The resulting Gram matrix satisfies
+
+```math
+K_{\mathrm{sep}}=K_{\mathrm{1D}}\otimes K_{\mathrm{1D}}.
+```
+
+For eigenvalues $\lambda_1\geq\cdots\geq\lambda_n$, the effective rank (participation ratio) measures how evenly the spectral weight is distributed. The relative Frobenius error quantifies the loss from retaining only the leading $r$ eigenvalues.
+
+```math
+r_{\mathrm{eff}}(K)=\frac{(\sum_i\lambda_i)^2}{\sum_i\lambda_i^2},
+\qquad
+\varepsilon_r=\sqrt{\frac{\sum_{i>r}\lambda_i^2}{\sum_i\lambda_i^2}}.
+```
+
+The [input geometry study](results/input_geometry/geometry_summary.csv) illustrates the distinction between numerical and effective rank. For the four-qubit interleaved CNOT map with 25 inputs, every Gram matrix had numerical rank 25. Across 20 seeds, the mean effective rank was **11.36 for uniform inputs** and **3.10 for clustered inputs**.
+
+## Exact feature ranks
+
+With four qubits and four independent input coordinates, the 16 real amplitudes yield 136 quadratic features, including squares. The script evaluates these features on a grid of 625 points using integer rotation numerators. SymPy computes the matrix rank over the rationals.
+
+| Feature map | Entangling layers | Encoding layers | Exact feature-span rank |
+| --- | ---: | ---: | ---: |
+| Separable | 0 | 1 | 81 |
+| Interleaved CNOT | 1 | 2 | 120 |
+| Interleaved CZ | 1 | 2 | 113 |
+
+In each pair of projective coordinates, the features are homogeneous polynomials of degree two (separable) or four (interleaved). Five distinct projective nodes per coordinate suffice to recover all linear dependencies by interpolation.
+
+The [rank script](analytical/four_qubit_rank.py) applies CNOT and CZ gates using bit operations on basis indices. This implements the same operators as the Kronecker products in the thesis appendix.
+
+## Numerical protocol
+
+The [core functions](qfk/) use Qiskit for ideal state-vector simulation. In the scaling controls, inactive qubits receive the fixed angle $\pi/2$.
+
+The experiments check symmetry, unit diagonal and positive semidefiniteness within numerical tolerances. For the unnormalised matrix, eigenvalues with magnitude below $10^{-10}$ are set to zero. Numerical rank counts eigenvalues strictly greater than $10^{-10}$.
+
+Randomised parameter studies use seeds 0–19. Each circuit comparison uses the same inputs for a given seed. Summaries report means and sample standard deviations across seeds. The representative spectral diagnostics use seed 42. Floating-point results may vary slightly across platforms.
+
+## Installation
 
 Clone the repository or extract the ZIP. Open a terminal in the project root and create a Python 3.11 environment.
 
@@ -57,40 +134,6 @@ Each command runs independently from the project root.
 | [Input geometry](experiments/input_geometry.py) | `python -m experiments.input_geometry` | [Four input distributions](results/input_geometry/) |
 | [Sample size](experiments/sample_size.py) | `python -m experiments.sample_size` | [Numerical and effective ranks](results/sample_size/) |
 | [Spectral diagnostics](experiments/diagnostics.py) | `python -m experiments.diagnostics` | [Gram matrices, spectra, fidelities and approximation errors](results/diagnostics/) |
-
-## Exact feature ranks
-
-With four qubits and four independent input coordinates, the 16 real amplitudes yield 136 quadratic features, including squares. The script evaluates these features on a grid of 625 points using integer rotation numerators. SymPy computes the matrix rank over the rationals.
-
-| Feature map | Entangling layers | Encoding layers | Exact feature-span rank |
-| --- | ---: | ---: | ---: |
-| Separable | 0 | 1 | 81 |
-| Interleaved CNOT | 1 | 2 | 120 |
-| Interleaved CZ | 1 | 2 | 113 |
-
-In each pair of projective coordinates, the features are homogeneous polynomials of degree two (separable) or four (interleaved). Five distinct projective nodes per coordinate suffice to recover all linear dependencies by interpolation.
-
-The [rank script](analytical/four_qubit_rank.py) applies CNOT and CZ gates using bit operations on basis indices. This implements the same operators as the Kronecker products in the thesis appendix.
-
-## Numerical protocol
-
-The [core functions](qfk/) use Qiskit for ideal state-vector simulation. The fidelity Gram matrix has entries
-
-```math
-K_{ij}=\left|\langle\psi(\mathbf{x}_i)\mid\psi(\mathbf{x}_j)\rangle\right|^2.
-```
-
-Each circuit begins with a local $R_y$ encoding layer. Each depth step adds an ordered nearest-neighbour CNOT or CZ chain and repeats the encoding. The depth study therefore varies both operations together. In the scaling controls, inactive qubits receive the fixed angle $\pi/2$.
-
-The experiments check symmetry, unit diagonal and positive semidefiniteness within numerical tolerances. For the unnormalised matrix, eigenvalues with magnitude below $10^{-10}$ are set to zero. Numerical rank counts eigenvalues strictly greater than $10^{-10}$. For eigenvalues in descending order, the effective rank (participation ratio) and relative Frobenius approximation error are
-
-```math
-r_{\mathrm{eff}}(K)=\frac{(\sum_i\lambda_i)^2}{\sum_i\lambda_i^2},
-\qquad
-\varepsilon_r=\sqrt{\frac{\sum_{i>r}\lambda_i^2}{\sum_i\lambda_i^2}}.
-```
-
-Randomised parameter studies use seeds 0–19. Each circuit comparison uses the same inputs for a given seed. Summaries report means and sample standard deviations across seeds. The representative spectral diagnostics use seed 42. Floating-point results may vary slightly across platforms.
 
 ## Software versions
 
